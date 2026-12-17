@@ -34,20 +34,34 @@ jobs:
           set -e
           B=http://localhost:9000
           token() { curl -s -b cj -c cj "$1" | grep -o 'name="csrf" value="[^"]*"' | head -1 | cut -d'"' -f4; }
+          # Pide una página y verifica que el código HTTP y el contenido sean los esperados
+          pagina() {
+            codigo=$(curl -s -b cj -c cj -o resp.html -w "%{http_code}" "$B/$1")
+            echo "GET /$1 -> $codigo"
+            if [ "$codigo" != "200" ] || ! grep -q "$2" resp.html; then
+              echo "Se esperaba 200 y el texto: $2"; head -c 1500 resp.html; exit 1
+            fi
+          }
 
           T=$(token $B/login.php)
-          curl -s -b cj -c cj -o /dev/null -w "login: %{http_code}\n" \
+          test -n "$T" || { echo "No se encontró el token CSRF"; exit 1; }
+          curl -s -b cj -c cj -o resp.html -D headers.txt \
                --data-urlencode "csrf=$T" --data-urlencode "email=admin@stockpro.test" \
                --data-urlencode "password=admin123" $B/login.php
+          grep -i "^location:" headers.txt | grep -q "index.php" || { echo "El login no redirigió al dashboard"; cat headers.txt; head -c 1500 resp.html; exit 1; }
 
-          curl -sf -b cj $B/index.php | grep -q "Valor del inventario"
-          curl -sf -b cj $B/productos.php | grep -q "Mouse inalámbrico"
+          pagina index.php "Valor del inventario"
+          pagina productos.php "Mouse inal"
 
           T=$(token $B/movimientos.php)
-          curl -s -b cj -o /dev/null --data "csrf=$T&producto_id=1&tipo=salida&cantidad=2&motivo=CI" $B/movimientos.php
-          curl -sf -b cj $B/movimientos.php | grep -q "Salida de 2 u."
+          curl -s -b cj -c cj -o /dev/null --data "csrf=$T&producto_id=1&tipo=salida&cantidad=2&motivo=CI" $B/movimientos.php
+          pagina movimientos.php "Salida de 2 u."
 
-          curl -sf -b cj "$B/exportar.php" | grep -q "ELE-001"
+          pagina "exportar.php" "ELE-001"
           # Los archivos internos no deben quedar públicos
           test "$(curl -s -o /dev/null -w '%{http_code}' $B/database/schema.sql)" = "404"
           echo "Todo OK"
+
+      - name: Logs del contenedor
+        if: always()
+        run: docker logs app 2>&1 | tail -40
