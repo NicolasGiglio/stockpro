@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    name: Sintaxis PHP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+      - run: find . -name "*.php" -print0 | xargs -0 -n1 php -l
+
+  docker:
+    name: Contenedor + prueba de punta a punta
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir la imagen
+        run: docker build -t stockpro .
+      - name: Levantar el contenedor
+        run: |
+          docker run -d --name app -e PORT=9000 -p 9000:9000 --memory=512m stockpro
+          for i in $(seq 1 60); do curl -sf http://localhost:9000/login.php > /dev/null && break; sleep 2; done
+          docker logs app 2>&1 | tail -20
+      - name: Login, dashboard, alta de movimiento y CSV
+        run: |
+          set -e
+          B=http://localhost:9000
+          token() { curl -s -b cj -c cj "$1" | grep -o 'name="csrf" value="[^"]*"' | head -1 | cut -d'"' -f4; }
+
+          T=$(token $B/login.php)
+          curl -s -b cj -c cj -o /dev/null -w "login: %{http_code}\n" \
+               --data-urlencode "csrf=$T" --data-urlencode "email=admin@stockpro.test" \
+               --data-urlencode "password=admin123" $B/login.php
+
+          curl -sf -b cj $B/index.php | grep -q "Valor del inventario"
+          curl -sf -b cj $B/productos.php | grep -q "Mouse inalámbrico"
+
+          T=$(token $B/movimientos.php)
+          curl -s -b cj -o /dev/null --data "csrf=$T&producto_id=1&tipo=salida&cantidad=2&motivo=CI" $B/movimientos.php
+          curl -sf -b cj $B/movimientos.php | grep -q "Salida de 2 u."
+
+          curl -sf -b cj "$B/exportar.php" | grep -q "ELE-001"
+          # Los archivos internos no deben quedar públicos
+          test "$(curl -s -o /dev/null -w '%{http_code}' $B/database/schema.sql)" = "404"
+          echo "Todo OK"

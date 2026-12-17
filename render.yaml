@@ -1,0 +1,8 @@
+# Despliegue en Render (https://render.com) con el plan gratuito, usando el Dockerfile.
+# La base MariaDB vive dentro del contenedor: se recrea con datos demo en cada reinicio.
+services:
+  - type: web
+    name: stockpro-nicolasgiglio
+    runtime: docker
+    plan: free
+    healthCheckPath: /login.php

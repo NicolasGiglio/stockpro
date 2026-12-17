@@ -2,6 +2,8 @@
 
 Aplicación web para pequeños comercios y depósitos: controla productos, categorías y movimientos de stock, con un dashboard de indicadores y alertas de reposición.
 
+[![CI](https://github.com/NicolasGiglio/stockpro/actions/workflows/ci.yml/badge.svg)](https://github.com/NicolasGiglio/stockpro/actions/workflows/ci.yml)
+
 **Stack:** PHP 8 · MySQL/MariaDB · JavaScript · HTML5 · CSS3 · Chart.js
 
 ![Dashboard](docs/dashboard.png)
@@ -60,3 +62,11 @@ Las credenciales de la base se configuran en `config/config.php` o con las varia
 - Gestión de usuarios desde la interfaz.
 - Proveedores y órdenes de compra.
 - Reportes en PDF.
+
+## ☁️ Desplegar en Render
+
+El repositorio incluye `render.yaml` y un `Dockerfile`, así que se publica con un clic en el plan gratuito de Render:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/NicolasGiglio/stockpro)
+
+> En el plan gratuito el servicio se suspende tras 15 minutos sin visitas: el primer acceso puede tardar alrededor de un minuto. Los datos son de demostración y se reinician con cada arranque.
