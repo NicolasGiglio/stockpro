@@ -4,6 +4,8 @@ Aplicación web para pequeños comercios y depósitos: controla productos, categ
 
 [![CI](https://github.com/NicolasGiglio/stockpro/actions/workflows/ci.yml/badge.svg)](https://github.com/NicolasGiglio/stockpro/actions/workflows/ci.yml)
 
+🔗 **Demo online:** https://stockpro-nicolasgiglio.onrender.com · usuario `admin@stockpro.test` / `admin123`
+
 **Stack:** PHP 8 · MySQL/MariaDB · JavaScript · HTML5 · CSS3 · Chart.js
 
 ![Dashboard](docs/dashboard.png)
